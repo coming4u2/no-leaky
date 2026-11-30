@@ -281,6 +281,7 @@ python3 ~/.claude/skills/no-leaky-secrets/scripts/scan.py
 - claude: covered (784 files)
 - codex: covered (34 files)
 - gemini: not found
+- certain and likely: 1 on a route the hooks cover, 0 outside the hooks (WebFetch, Codex, text the agent wrote, context a hook injected)
 
 ## Certain, act on these (1)
 | what | tier | sessions | first | last | route | fp | would stop it | fix |
@@ -290,6 +291,8 @@ python3 ~/.claude/skills/no-leaky-secrets/scripts/scan.py
 Rows are grouped as certain (a vendor key format, or a value that exists in an `.env` on this machine), likely (a JWT, a password in a URL, a long value under a name like `*_TOKEN`) and public by design (`NEXT_PUBLIC_*`, publishable keys).
 
 On the author's machine, 787 Claude Code and 34 Codex transcripts took 112 seconds and gave 34 certain rows, 153 likely and 2 public. None of the 873 known values from local `.env` files appeared in the report or on screen.
+
+The "would stop it" column names the hook that sits on the route. WebFetch, Codex sessions, text the agent wrote and context a hook injected say `none, outside the hooks`: no-leaky cannot stop those, so count them apart when you judge what the hooks did.
 
 Exit code 1 means a real finding that is not ignored, so the scan can gate a backup or a share. Add a rotated key to `~/.config/no-leaky/config.json` under `ignore` with a reason and a date.
 

@@ -11,6 +11,10 @@ version adds features and may change hook behavior, a patch version only fixes.
   rebuilt once.
 - `media_key` and `entityKey` assignments (public ids in X/Twitter API responses) are no longer reported as likely
   secrets. On the owner's transcripts since 12 Nov this took the scan from 6 certain and 43 likely findings to 5 and 20.
+- The scan's "would stop it" column was wrong for two routes: WebFetch was credited to the guard, and MCP tool output
+  was marked as uncovered although the output filter runs on it. It now names the hook from the tool, says
+  `none, outside the hooks` for WebFetch, Codex, text the agent wrote and injected context, and the report opens
+  with a count of findings inside and outside the hooks.
 
 ## [0.3.2] - 2026-11-30
 

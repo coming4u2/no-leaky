@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data  # noqa: E402
 import detect  # noqa: E402
+from install import TOOLS  # noqa: E402
 
 AGENTS = ("claude", "codex", "gemini")
 FIX = {
@@ -207,6 +208,19 @@ def _size(path):
         return 0
 
 
+OUTSIDE = "none, outside the hooks"
+
+
+def stopper(route):
+    """Which installed hook sits on this route; WebFetch, Codex and injected context have none."""
+    if route.startswith(PASTED):
+        return "prompt guard"
+    tool = route.split(":", 1)[0]
+    if tool in TOOLS:
+        return "command guard or output filter"
+    return "output filter" if tool.startswith("mcp__") else OUTSIDE
+
+
 def run_scan(agent, since, session, cfg, home, config_dir, key=None):
     known_src = known_with_sources(cfg, home)
     known = detect.Known({h: v[0] for h, v in known_src.items()})
@@ -245,8 +259,7 @@ def run_scan(agent, since, session, cfg, home, config_dir, key=None):
     for lk in leaks.values():
         lk["ignored"] = lk["fp"] in ignored
         lk["fix"] = DATA_FIX if lk["tier"] == "data" else FIX.get(lk["kind"], GENERIC_FIX)
-        lk["stopped_by"] = ("prompt guard" if lk["route"].startswith(PASTED)
-                            else "command guard or output filter" if ":" in lk["route"] else "-")
+        lk["stopped_by"] = stopper(lk["route"])
     return {"leaks": leaks, "coverage": coverage, "bad_lines": stats["bad_lines"]}
 
 
@@ -274,6 +287,10 @@ def render(res):
     if res["bad_lines"]:
         out.append(f"- skipped {res['bad_lines']} unreadable lines (a session still being written, or damaged)")
     out.append("- values are never shown; fp is the first 8 hex of SHA-256 of the value, or of the keyed token for data")
+    real = [lk for lk in res["leaks"].values() if lk["tier"] in ("certain", "likely") and not lk["ignored"]]
+    outside = sum(lk["stopped_by"] == OUTSIDE for lk in real)
+    out.append(f"- certain and likely: {len(real) - outside} on a route the hooks cover, {outside} outside the hooks "
+               "(WebFetch, Codex, text the agent wrote, context a hook injected)")
     order = lambda lk: (lk["tier"] != "certain", -len(lk["sessions"]), lk["fp"])  # noqa: E731
     for title, keep in groups:
         rows = sorted((lk for lk in res["leaks"].values() if keep(lk)), key=order)
@@ -394,6 +411,10 @@ def test():
         check("each in one session", all(len(lk["sessions"]) == 1 for lk in real))
         routes = sorted(lk["route"] for lk in real)
         check("route pasted", "you pasted it" in routes)
+        for route, want in (("Bash: cat .env", "command guard or output filter"), ("mcp__x__get", "output filter"),
+                             ("WebFetch: https://a.test", OUTSIDE), ("unknown", OUTSIDE), (BLOCKED, "prompt guard"),
+                             ("the agent wrote it", OUTSIDE), ("context injected by a hook or command", OUTSIDE)):
+            check(f"stopper: {route}", stopper(route) == want)
         check("route cat .env", "Bash: cat .env" in routes)
         check("route gh compare", any(r.startswith("Bash: gh api repos/acme/app/compare") and len(r) <= 66 for r in routes))
         known_leak = [lk for lk in real if lk["kind"] == "known"]
