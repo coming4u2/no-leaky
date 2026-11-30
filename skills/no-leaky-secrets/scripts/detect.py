@@ -59,6 +59,10 @@ FIXTURE = re.compile(r"^(?:tests?|testdata|spec|fixtures?|examples?|samples?|moc
 DOTTED = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$")
 WORDS = re.compile(r"^[A-Za-z_]+$")
 MODEL_NAME = re.compile(r"(?:^|_)MODEL(?:_|$)", re.I)  # OPENAI_MODEL, CUSTOM_MODEL_OPTION: a model name, not a credential
+# A SigV4 presigned URL is a short-lived capability the agent needs to finish an upload or download. Its key id and
+# STS session token cannot sign anything new without the secret key, which the URL never carries.
+PRESIGNED_PARAM = re.compile(r"[?&]X-Amz-(?:Credential|Security-Token)=$", re.I)
+URL_END = re.compile(r"[\s\"'<>\\]")
 EMAIL_VALUE = re.compile(r"^[\w.%+-]+@[\w-]+(?:\.[\w-]+)+$")  # an address is data, not a credential
 
 
@@ -308,11 +312,22 @@ def find(text, known=frozenset()):
             taken.append(c)
     out = []
     for s, e, kind, tier, name, _ in sorted(taken):
+        if _in_presigned(text, s, e):
+            continue
         name = name or _name_before(text, s)
         if name and kind in PUBLIC_BY_NAME and PUBLIC_NAME.search(name):
             tier = "public"
         out.append(Finding(kind, tier, s, e, fingerprint(text[s:e]), name))
     return out
+
+
+def _in_presigned(text, s, e):
+    if not PRESIGNED_PARAM.search(text[max(0, s - 30):s]):
+        return False
+    m = URL_END.search(text, e)
+    end = m.start() if m else len(text)
+    start = max((m.end() for m in URL_END.finditer(text, max(0, s - 4096), s)), default=max(0, s - 4096))
+    return "x-amz-signature=" in text[start:end].lower()
 
 
 def redact(text, known=frozenset()):
@@ -422,6 +437,14 @@ def test():
     check("next public tier", len(found) == 1 and found[0].tier == "public")
     for public_id in (f'"media_key":"{rand(20)}"', f'"entityKey":"{rand(24)}"'):
         check(f"public X id left alone: {public_id[:12]}", find(public_id) == [])
+    kid, sts = fake("aws"), rand(600, string.ascii_letters + string.digits + "%")
+    q = (f"X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential={kid}%2F20261116%2Fus-east-1%2Fs3%2Faws4_request"
+         f"&X-Amz-Date=20261116T103653Z&X-Amz-Expires=900&X-Amz-Security-Token={sts}&X-Amz-SignedHeaders=host")
+    signed = f"https://b.s3.amazonaws.com/u/a.mp3?{q}&X-Amz-Signature={rand(64, '0123456789abcdef')}"
+    check("presigned url left alone", find(signed) == [] and find(json.dumps({"uploadUrl": signed})) == [])
+    other = fake("aws")
+    check("key outside the presigned url still found", [f.kind for f in find(f"{signed} and {other}")] == ["aws"])
+    check("unsigned url still found", "aws" in {f.kind for f in find(f"https://b.s3.amazonaws.com/a?{q}")})
     check("next public untouched", redact(f"NEXT_PUBLIC_API_KEY={v}")[0] == f"NEXT_PUBLIC_API_KEY={v}")
     pk = "pk_live_" + rand(24)
     found = find(f"STRIPE_PUBLISHABLE={pk}")

@@ -354,6 +354,7 @@ Measured on Claude Code 2.1.322:
 - A pack's rule is checked against a public reference implementation, not each country's official specification. A wrong rule makes a pack miss values, it does not mark other numbers.
 - Landline numbers written without `+` are not detected.
 - A value that also sits in `.env.example` (or another template beside the `.env`) is treated as a default and not learned. A vendor key there is still caught by its format; a secret with no known format copied into a template is not.
+- An S3 presigned URL (one with `X-Amz-Signature`) passes through whole, so the agent can finish the upload or download it asked for. Its `X-Amz-Credential` key id and `X-Amz-Security-Token` reach the model; they expire with the URL and cannot sign a new request without the secret key. A key id outside such a URL is still redacted.
 - A client name inside a path, URL or git remote stays readable, so `cd` and `git` keep working. It still reaches the provider.
 - Edit cannot use a token: Claude Code compares an Edit against the file before any hook runs. The agent edits such a line with `nl-run` and a script.
 - `nl-run` refusing network tools is a speed bump against a prompt-injected agent, not a sandbox. It sees through `env`, `timeout`, `sudo`, `xargs`, `bash -lc`, `/dev/tcp` and DNS lookups, but a script file that opens a connection itself, or a database client pointed at a remote host, still sends resolved values.
