@@ -3,7 +3,7 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
-## [Unreleased]
+## [0.3.3] - 2026-11-30
 
 ### Fixed
 - Scan and filter no longer learn a value under a model setting as a known secret when the name only says `MODEL`
@@ -174,6 +174,7 @@ version adds features and may change hook behavior, a patch version only fixes.
 - The guard denies `git add` of a credential file.
 - `install.py --no-wrap` leaves a PostToolUse hook that never rewrites output unwrapped.
 
+[0.3.3]: https://github.com/fajarhide/no-leaky/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/fajarhide/no-leaky/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/fajarhide/no-leaky/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/fajarhide/no-leaky/compare/v0.2.7...v0.3.0
