@@ -3,6 +3,15 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
+## [Unreleased]
+
+### Fixed
+- A four-part release number is no longer tokenized as an IP when it is glued to a name or a `-`/`+` suffix
+  (`jdk-1.2.3.4+2`, `1.2.3.4-29.v67e`), sits in a Gemfile.lock entry (`rails (1.2.3.4)`, `rails (= 1.2.3.4)`) or
+  under a key named for a version (`"contentVersion": "1.0.0.0"`, `apiVersion: 1.2.3.4`). An address range `A-B`,
+  ping and traceroute lines, and keys such as `ip` or `host` stay masked. A version in plain prose
+  (`Rails 1.2.3.4 released`) is still masked, because it cannot be told apart from an address by shape. (#16, #17)
+
 ## [0.3.1] - 2026-11-15
 
 ### Changed
