@@ -3,6 +3,13 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
+## [Unreleased]
+
+### Changed
+- An S3 presigned URL (SigV4, with `X-Amz-Signature`) is no longer redacted. The filter used to cut its
+  `X-Amz-Credential` key id and `X-Amz-Security-Token`, which broke an agent's upload to a URL a tool had just
+  returned. The scan stops reporting them too. A key id or token outside a signed URL is still caught.
+
 ## [0.3.4] - 2026-11-30
 
 ### Fixed

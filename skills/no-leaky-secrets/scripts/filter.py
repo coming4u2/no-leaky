@@ -313,6 +313,11 @@ def test():
         out = rewrite(mcp, {}, dcfg, dkey, vpath)
         check("data: MCP output tokenized", out and email not in json.dumps(out)
               and "[email: k" in out["hookSpecificOutput"]["updatedToolOutput"][0]["text"])
+        kid = detect.fake("aws")
+        signed = (f"https://b.s3.amazonaws.com/a?X-Amz-Credential={kid}%2Fx&X-Amz-Security-Token={detect.rand(80)}"
+                  f"&X-Amz-Signature={detect.rand(64)}")
+        up = dict(mcp, tool_response=[{"type": "text", "text": json.dumps({"uploadUrl": signed})}])
+        check("presigned upload url passes through", rewrite(up, {}) is None)
         check("data: MCP rewrite sent in both fields", out["hookSpecificOutput"].get("updatedMCPToolOutput")
               == out["hookSpecificOutput"]["updatedToolOutput"])
 
