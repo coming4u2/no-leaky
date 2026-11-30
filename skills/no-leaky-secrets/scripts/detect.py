@@ -58,7 +58,7 @@ FIXTURE = re.compile(r"^(?:tests?|testdata|spec|fixtures?|examples?|samples?|moc
                      r"|\.(?:example|sample|template|dist)(?:\.[\w-]+)?$", re.I)
 DOTTED = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$")
 WORDS = re.compile(r"^[A-Za-z_]+$")
-MODEL_NAME = re.compile(r"(?:^|_)MODEL(?:_ID|_NAME)?$", re.I)  # OPENAI_MODEL=gpt-...: a model name, not a credential
+MODEL_NAME = re.compile(r"(?:^|_)MODEL(?:_|$)", re.I)  # OPENAI_MODEL, CUSTOM_MODEL_OPTION: a model name, not a credential
 EMAIL_VALUE = re.compile(r"^[\w.%+-]+@[\w-]+(?:\.[\w-]+)+$")  # an address is data, not a credential
 
 
@@ -80,7 +80,7 @@ AFTER_WORD = set("""url uri urls name names id ids path file source src ref type
     store dir location provider manager required enabled error errors tests test redacted hash line""".split())
 BEFORE_WORD = set("""cache sort primary foreign partition idempotency object row map lookup public max min next page
     gateway dedupe dedup unique composite hash range shard cursor index storage translation query group routing
-    network i18n existing topology spawn file""".split())
+    network i18n existing topology spawn file media entity""".split())
 # A name that starts like a boolean flag (hasSavedKey, is_token_valid) holds a flag, not the secret.
 FLAG_FIRST = {"has", "have", "needs", "need", "is", "should", "use", "uses", "can", "show", "require", "requires"}
 NAME_WORDS = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+")
@@ -121,7 +121,7 @@ def _name_before(text, start):
 
 CONFIG_PATH = os.path.expanduser("~/.config/no-leaky/config.json")
 CACHE_PATH = os.path.expanduser("~/.cache/no-leaky/known.json")
-KNOWN_FORMAT = 5  # bump when _source_values changes, so caches built by older rules are rebuilt
+KNOWN_FORMAT = 6  # bump when _source_values changes, so caches built by older rules are rebuilt
 DEFAULT_CONFIG = {"scan_roots": [], "extra_credential_globs": [], "safe_paths": [], "ignore": [],
                   "internal_names": [], "data_allow": [], "data_hosts": [], "data_packs": None}
 HOME_SOURCES = [".npmrc", ".aws/credentials", ".config/gh/hosts.yml", ".docker/config.json"]
@@ -420,6 +420,8 @@ def test():
     v = rand(24)
     found = find(f"NEXT_PUBLIC_API_KEY={v}")
     check("next public tier", len(found) == 1 and found[0].tier == "public")
+    for public_id in (f'"media_key":"{rand(20)}"', f'"entityKey":"{rand(24)}"'):
+        check(f"public X id left alone: {public_id[:12]}", find(public_id) == [])
     check("next public untouched", redact(f"NEXT_PUBLIC_API_KEY={v}")[0] == f"NEXT_PUBLIC_API_KEY={v}")
     pk = "pk_live_" + rand(24)
     found = find(f"STRIPE_PUBLISHABLE={pk}")
@@ -561,12 +563,14 @@ def test_known(check):
         value, short, example, nested = rand(24), rand(8), rand(24), rand(24)
         email = rand(10).lower() + "@" + rand(8).lower() + ".co.id"
         model, model_key = "gemini-" + rand(12).lower() + "-preview", rand(24)
+        model_opt = rand(20)  # a model id with no dashes, so only the name rule can skip it
         shared = "ghcr.io/acme/" + rand(10).lower() + ":v2"
         env = os.path.join(root, "app", ".env")
         with open(env, "w") as f:
             f.write(f"MY_VAR={value}\nSHORT={short}\nAPP_URL=https://app.acmecorp.io/path/to\n"
                     f"DB_HOST=db.internal.acmecorp\nNEXT_PUBLIC_KEY={rand(24)}\nexport QUOTED=\"{nested}\"\n"
                     f"SIGNUP_ALLOWLIST={email}\nOPENAI_MODEL={model}\nMODEL_API_KEY={model_key}\n"
+                    f"ANTHROPIC_CUSTOM_MODEL_OPTION={model_opt}\n"
                     f"APP_IMAGE={shared}\n")
         with open(os.path.join(root, "app", ".env.example"), "w") as f:
             f.write(f"EX_VAR={example}\nAPP_IMAGE={shared}\n")
@@ -593,6 +597,7 @@ def test_known(check):
         check("known: example skipped", hashlib.sha256(example.encode()).hexdigest() not in known)
         check("known: email skipped", hashlib.sha256(email.encode()).hexdigest() not in known)
         check("known: model name skipped", hashlib.sha256(model.encode()).hexdigest() not in known)
+        check("known: model option skipped", hashlib.sha256(model_opt.encode()).hexdigest() not in known)
         check("known: key under a model name kept", known.get(hashlib.sha256(model_key.encode()).hexdigest()) == "MODEL_API_KEY")
         check("known: value also in the template skipped", hashlib.sha256(shared.encode()).hexdigest() not in known)
         check("known: only real values", len(known) == 4)

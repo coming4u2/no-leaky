@@ -3,6 +3,19 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
+## [Unreleased]
+
+### Fixed
+- Scan and filter no longer learn a value under a model setting as a known secret when the name only says `MODEL`
+  (`ANTHROPIC_CUSTOM_MODEL_OPTION`, `OPENAI_MODEL`); `MODEL_API_KEY` is still learned. The known-value cache is
+  rebuilt once.
+- `media_key` and `entityKey` assignments (public ids in X/Twitter API responses) are no longer reported as likely
+  secrets. On the owner's transcripts since 12 Nov this took the scan from 6 certain and 43 likely findings to 5 and 20.
+- The scan's "would stop it" column was wrong for two routes: WebFetch was credited to the guard, and MCP tool output
+  was marked as uncovered although the output filter runs on it. It now names the hook from the tool, says
+  `none, outside the hooks` for WebFetch, Codex, text the agent wrote and injected context, and the report opens
+  with a count of findings inside and outside the hooks.
+
 ## [0.3.2] - 2026-11-30
 
 ### Fixed
