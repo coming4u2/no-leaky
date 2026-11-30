@@ -3,6 +3,14 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
+## [Unreleased]
+
+### Fixed
+- The filter sends a rewritten MCP tool output in `updatedMCPToolOutput` as well as `updatedToolOutput`. On Claude
+  Code 2.1.325 an MCP response with a presigned S3 URL reached the model raw in a session where the hooks were
+  active and Bash output was redacted, although replaying the same response through the filter redacts it.
+  Claude Code may read only the MCP field for MCP tools, so both are set.
+
 ## [0.3.3] - 2026-11-30
 
 ### Fixed

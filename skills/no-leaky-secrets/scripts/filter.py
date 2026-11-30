@@ -82,7 +82,10 @@ def rewrite(payload, known, cfg=None, key=None, vault_path=None, log=None):
                 _log(f"data {type(e).__name__}", log)
     if not found:
         return None
-    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": resp}}
+    out = {"hookEventName": "PostToolUse", "updatedToolOutput": resp}
+    if name.startswith("mcp__"):
+        out["updatedMCPToolOutput"] = resp  # an MCP output once leaked raw on a Claude Code that may read only this field
+    return {"hookSpecificOutput": out}
 
 
 def _log(line, log):
@@ -130,7 +133,8 @@ def run(raw, known=None, log=LOG, after=None, timeout=50, cfg=None, key=None, va
             their, their_out = _their(raw, after, timeout, tool, log)
         base = payload.get("tool_response")
         if their is not None:
-            base = (their.get("hookSpecificOutput") or {}).get("updatedToolOutput", base)
+            spec = their.get("hookSpecificOutput") or {}
+            base = spec.get("updatedToolOutput", spec.get("updatedMCPToolOutput", base))
         if cfg is None:
             cfg = detect.load_config()
         if known is None:
@@ -309,6 +313,8 @@ def test():
         out = rewrite(mcp, {}, dcfg, dkey, vpath)
         check("data: MCP output tokenized", out and email not in json.dumps(out)
               and "[email: k" in out["hookSpecificOutput"]["updatedToolOutput"][0]["text"])
+        check("data: MCP rewrite sent in both fields", out["hookSpecificOutput"].get("updatedMCPToolOutput")
+              == out["hookSpecificOutput"]["updatedToolOutput"])
 
         stdout = io.StringIO()
         with contextlib.redirect_stdout(stdout):
