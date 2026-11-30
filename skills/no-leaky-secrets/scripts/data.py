@@ -42,6 +42,8 @@ ACCOUNT_NEAR = re.compile(r"(?i)arn:|account|owner")
 LONG_DIGITS = re.compile(r"\d{7}|\d{3,4}[ -]\d{3,4}[ -]\d{3,4}|\+\d|\d{4}[ -]\d{6}|\d{3}\.\d-\d{3}")
 DOTTED_DIGITS = re.compile(r"\d\.\d{1,3}\.\d")
 VERSION_NEAR = re.compile(r"version|==|>=|<=|~=", re.I)
+VERSION_KEY = re.compile(r"version\w*[\"']?\s*[:=]\s*[\"']?$", re.I)
+GEM_LOCK = re.compile(r"\s+[\w.-]+ \((?:[=~<>!]{1,2} )?$")
 PROVINCES = {11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 31, 32, 33, 34, 35, 36, 51, 52, 53, 61, 62, 63, 64, 65,
              71, 72, 73, 74, 75, 76, 81, 82, 91, 92, 93, 94, 95, 96, 97}
 CARD_PREFIX = re.compile(r"^(?:4|5[1-5]|2(?:22[1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)|3[457]|6011|65)")
@@ -209,8 +211,27 @@ def _ips(text):
         before = text[max(0, m.start() - 10):m.start()]
         if before[-1:] in ("v", "V", "@") or VERSION_NEAR.search(before):
             continue
+        if _version_shaped(text, m.start(), m.end()):
+            continue
         if not _in_path(text, m.start(), m.end()) and not _target(text, m.start()):
             yield "ip", m.start(), m.end()
+
+
+def _version_shaped(text, s, e):
+    """A dotted quad that reads as a release number: glued to a name, a Gemfile.lock entry, or a version key."""
+    b, a = text[s - 1:s], text[e:e + 1]
+    if b.isalnum() or b == "+" or (b == "-" and not text[s - 2:s - 1].isdigit()):
+        return True  # jdk-X+2, plugin X-29: a range such as A-B keeps both ends masked
+    if a.isalnum() or a == "+" or (a == "-" and not IP.match(text, e + 1)):
+        return True
+    line_start = text.rfind("\n", 0, s) + 1
+    head = text[line_start:s]
+    if VERSION_KEY.search(head):
+        return True  # "contentVersion": "X", apiVersion: X
+    line_end = text.find("\n", e)
+    tail = text[e:line_end if line_end >= 0 else len(text)]
+    # Gemfile.lock: "    rails (X)" or "    rails (= X)", the whole line; ping and traceroute lines do not end here
+    return bool(GEM_LOCK.fullmatch(head) and tail.rstrip() == ")")
 
 
 def _names(text, cfg):
@@ -380,6 +401,15 @@ def test():
                     ("cd ~/project/orgx-app", False), ("git@github.com:orgx/app.git", False),
                     (f"{v['ip']} refused", True), (f"ssh://{v['ip']}/x", False)):
         check(f"path rule: {t}", bool(find_data(t, cfg, key)) == want)
+
+    # issues 16 and 17: a four-part release number is not an address
+    ver = ".".join(str(n) for n in (1, 2, 3, 4))
+    for clean in (f"release_name jdk-{ver}+2", f"plugin.jpi : {ver}-29.v67e", f"    rails ({ver})",
+                  f"    rails (= {ver})", f'  "contentVersion": "{ver}",', f"apiVersion: {ver}", f"build{ver}"):
+        check(f"version left alone: {clean}", find_data(clean, cfg, key) == [])
+    for leak in (f"64 bytes from db1 ({ip}): icmp_seq=1", f" 1  gw ({ip})  0.512 ms", f"range {ip}-{ip}",
+                 f'  "ip": "{ip}",', f"server ({ip})", f"host = {ip}"):
+        check(f"ip still found: {leak}", {f.kind for f in find_data(leak, cfg, key)} == {"ip"})
 
     lines = []
     for i in range(20000):
