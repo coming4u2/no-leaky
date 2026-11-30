@@ -3,6 +3,15 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
+## [Unreleased]
+
+### Fixed
+- Scan and filter no longer learn a value under a model setting as a known secret when the name only says `MODEL`
+  (`ANTHROPIC_CUSTOM_MODEL_OPTION`, `OPENAI_MODEL`); `MODEL_API_KEY` is still learned. The known-value cache is
+  rebuilt once.
+- `media_key` and `entityKey` assignments (public ids in X/Twitter API responses) are no longer reported as likely
+  secrets. On the owner's transcripts since 12 Nov this took the scan from 6 certain and 43 likely findings to 5 and 20.
+
 ## [0.3.2] - 2026-11-30
 
 ### Fixed
