@@ -3,7 +3,7 @@
 All notable changes to no-leaky. Versions follow [Semantic Versioning](https://semver.org/): before 1.0.0, a minor
 version adds features and may change hook behavior, a patch version only fixes.
 
-## [Unreleased]
+## [0.3.4] - 2026-11-30
 
 ### Fixed
 - The filter sends a rewritten MCP tool output in `updatedMCPToolOutput` as well as `updatedToolOutput`. On Claude
@@ -182,6 +182,7 @@ version adds features and may change hook behavior, a patch version only fixes.
 - The guard denies `git add` of a credential file.
 - `install.py --no-wrap` leaves a PostToolUse hook that never rewrites output unwrapped.
 
+[0.3.4]: https://github.com/fajarhide/no-leaky/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/fajarhide/no-leaky/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/fajarhide/no-leaky/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/fajarhide/no-leaky/compare/v0.3.0...v0.3.1
