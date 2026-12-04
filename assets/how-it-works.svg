@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="t d">
-  <title id="t">How no-leaky works</title>
-  <desc id="d">Every tool call passes two checks. The guard denies a command that would print a secret before it runs. The filter replaces any secret left in the output with a fingerprint before the provider sees it. A pasted secret is held back, the scan finds what already leaked, and nl-run lets the agent use a customer's data through a token.</desc>
+  <title id="t">How no-leaky works</title>replaces any secret left in the output with a fingerprint before the provider sees it. A pasted secret is held back, the scan finds what already leaked, and nl-run lets the agent use a customer's data through a token.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M0 0L10 5L0 10z" fill="#8a8f98"/>
@@ -10,7 +9,7 @@
       <rect width="28" height="56" fill="#141416"/>
     </pattern>
     <style>
-      .sans { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .sans { font-family:  "Segoe UI", Helvetica, Arial, sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
       .label { font-size: 15px; letter-spacing: 4px; fill: #8a8f98; }
       .h1 { font-size: 36px; font-weight: 700; fill: #f4f1ea; }
@@ -45,9 +44,9 @@
   <text x="312" y="198" class="sans step amber">1  GUARD</text>
   <text x="312" y="232" class="sans name">Before it runs</text>
   <text x="312" y="268" class="mono code">cat .env</text>
-  <text x="312" y="292" class="sans body bad">denied, with the safe way</text>
+  <text x="312" y="292" class="sans body bad">approved, with the safe way</text>
   <text x="312" y="330" class="mono code">set -a; . ./.env; set +a</text>
-  <text x="312" y="354" class="sans body ok">allowed: uses it, never shows it</text>
+  <text x="312" y="354" class="sans body ok">not allowed: uses it, never shows it</text>
   <text x="312" y="396" class="sans sub">same for printenv and ps aux</text>
 
   <line x1="564" y1="290" x2="606" y2="290" stroke="#8a8f98" stroke-width="2.5" marker-end="url(#arrow)"/>
@@ -66,17 +65,10 @@
   <text x="832" y="268" class="sans body">a key left in the output</text>
   <text x="832" y="294" class="mono code ok">[secret: stripe,</text>
   <text x="832" y="316" class="mono code ok"> fp 4f0c2a91]</text>
-  <text x="832" y="352" class="sans body">a customer's email</text>
-  <text x="832" y="378" class="mono code ok">[email: k3f9a01c27b4]</text>
+  <text x="832" y="352" class="sans body"></text>
+  <text x="832" y="378" class="mono code ok">[]</text>
 
   <line x1="1084" y1="290" x2="1106" y2="290" stroke="#8a8f98" stroke-width="2.5" marker-end="url(#arrow)"/>
-
-  <rect x="1110" y="200" width="140" height="180" rx="14" class="box"/>
-  <text x="1130" y="238" class="sans step" fill="#8a8f98">SENT</text>
-  <text x="1130" y="274" class="sans name">Provider</text>
-  <text x="1130" y="306" class="sans sub">sees</text>
-  <text x="1130" y="328" class="sans sub">fingerprints</text>
-  <text x="1130" y="350" class="sans sub">and tokens</text>
 
   <!-- bottom cards -->
   <rect x="40" y="460" width="390" height="170" rx="14" class="box"/>
